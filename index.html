@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8fafc">
+  <title>LeagueFlow - リーグ戦生成</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#172033;background:#f8fafc;font-synthesis:none}*{box-sizing:border-box}body{margin:0}header{height:64px;background:#fff;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;padding:0 max(20px,calc((100vw - 1120px)/2));position:sticky;top:0;z-index:2;box-shadow:0 2px 6px #0f172a0a}.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:19px}.logo{background:#4f46e5;color:#fff;border-radius:10px;width:32px;height:32px;display:grid;place-items:center}.tag{margin-left:auto;color:#94a3b8;font-size:10px;font-weight:800;letter-spacing:.12em}main{max-width:1120px;margin:auto;padding:32px 20px 72px}.setup{max-width:600px;margin:0 auto 38px;background:#fff;border:1px solid #e2e8f0;border-radius:24px;padding:24px;box-shadow:0 4px 14px #0f172a08}h1,h2,p{margin-top:0}.setup h1,.section-title{font-size:18px;margin:0 0 22px;display:flex;align-items:center;gap:12px}.step{width:32px;height:32px;border-radius:50%;background:#e0e7ff;color:#4338ca;display:grid;place-items:center;font-size:14px}.countline{display:flex;align-items:center;gap:8px;font-weight:800;color:#64748b}.count{font-size:26px;color:#4f46e5}input[type=range]{width:100%;accent-color:#4f46e5;margin:15px 0 24px}.linkbtn{border:0;background:none;color:#4f46e5;font-weight:800;padding:0;cursor:pointer}.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}.names input{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-weight:700}.primary{width:100%;border:0;border-radius:15px;background:#4f46e5;color:#fff;font-weight:900;padding:15px;cursor:pointer;margin-top:22px}.primary:hover{background:#4338ca}.panel{background:#fff;border:1px solid #e2e8f0;border-radius:22px;padding:22px;margin-top:26px;box-shadow:0 4px 14px #0f172a08}.section-title{margin-bottom:18px}.green{background:#d1fae5;color:#047857}.orange{background:#ffedd5;color:#c2410c}.legend{margin-left:auto;color:#64748b;font-size:11px;font-weight:800}.scroll{overflow:auto;border:1px solid #e2e8f0;border-radius:14px}.matrix{border-collapse:collapse;min-width:530px;width:100%;table-layout:fixed}.matrix th,.matrix td{border:1px solid #e2e8f0;text-align:center;padding:8px}.matrix th{background:#f8fafc;color:#64748b;font-size:11px}.matrix .rowhead{width:110px;text-align:left}.cell{height:58px;cursor:pointer;color:#64748b;font-weight:800}.cell.self{background:#cbd5e1;cursor:default}.cell.next{background:#dc2626;color:white;box-shadow:inset 0 0 0 2px #fecaca}.cell.won{background:#ecfdf5;color:#059669}.cell.lost{background:#f1f5f9;color:#94a3b8;opacity:.55}.matches-head{display:flex;align-items:center;justify-content:space-between}.undo{border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:10px 14px;font-weight:800;color:#64748b;cursor:pointer}.undo:disabled{opacity:.35;cursor:not-allowed}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.card{background:#fff;border:2px solid #e2e8f0;border-radius:20px;padding:17px}.card.next{border-color:#ef4444;box-shadow:0 0 0 4px #fee2e2}.card.done{opacity:.62;background:#f8fafc}.cardtop{display:flex;justify-content:space-between;color:#94a3b8;font-weight:900;font-size:11px;margin-bottom:15px}.badge{color:#fff;background:#ef4444;padding:3px 8px;border-radius:999px}.choices{display:flex;align-items:center;gap:8px}.winner{min-width:0;flex:1;border:2px solid #e2e8f0;background:#f8fafc;border-radius:13px;padding:12px 6px;font-weight:900;cursor:pointer;overflow:hidden;text-overflow:ellipsis}.winner.selected{background:#059669;border-color:#10b981;color:#fff}.vs{color:#cbd5e1;font-size:10px;font-weight:900}.empty{text-align:center;color:#64748b;padding:28px;background:white;border:1px solid #e2e8f0;border-radius:20px}@media(max-width:600px){main{padding:20px 12px 48px}.panel,.setup{padding:17px;border-radius:18px}.tag{display:none}.section-title{font-size:16px}}
+  </style>
+</head>
+<body>
+  <header><div class="brand"><span class="logo" aria-hidden="true">↯</span>LeagueFlow</div><span class="tag">WAIT-MINIMIZING LEAGUE SCHEDULE</span></header>
+  <main>
+    <section class="setup">
+      <h1><span class="step">1</span>参加プレイヤーの設定</h1>
+      <label class="countline" for="count">参加人数: <span id="countLabel" class="count">4</span></label>
+      <input id="count" type="range" min="3" max="10" value="4">
+      <button id="toggleNames" class="linkbtn" type="button">名前を編集する ＋</button>
+      <div id="names" class="names" hidden></div>
+      <button id="generate" class="primary" type="button">リーグ表を生成</button>
+    </section>
+    <div id="content"></div>
+  </main>
+  <script>
+  (()=>{
+    const $=s=>document.querySelector(s), countInput=$('#count'), namesBox=$('#names'), content=$('#content');
+    let count=4,names=[],showNames=false,schedule=null,winners={},history=[];
+    const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const playerName=i=>(names[i]||'').trim()||`プレイヤー ${i+1}`;
+    function makeSchedule(){
+      const n=count, size=n%2?n+1:n, ring=Array.from({length:size},(_,i)=>i), rounds=[], total=size-1;
+      for(let r=0;r<total;r++){
+        const list=[];
+        for(let i=0;i<size/2;i++){const a=ring[i],b=ring[size-1-i];if(a<n&&b<n)list.push([a,b]);}
+        rounds.push(list);ring.splice(1,0,ring.pop());
+      }
+      const matches=[];rounds.forEach((list,ri)=>list.forEach(([a,b])=>matches.push({id:matches.length+1,a,b,round:ri+1})));
+      const matrix=Array.from({length:n},()=>Array(n).fill(null));matches.forEach(m=>{matrix[m.a][m.b]=m.id;matrix[m.b][m.a]=m.id;});
+      return {matches,matrix};
+    }
+    function renderNames(){
+      namesBox.hidden=!showNames;$('#toggleNames').textContent=showNames?'名前を編集する −':'名前を編集する ＋';
+      namesBox.innerHTML=showNames?Array.from({length:count},(_,i)=>`<input data-name="${i}" value="${esc(names[i]||'')}" placeholder="プレイヤー ${i+1}" aria-label="プレイヤー ${i+1}の名前">`).join(''):'';
+    }
+    function render(){
+      $('#countLabel').textContent=count;renderNames();
+      if(!schedule){content.innerHTML='';return;}
+      const next=schedule.matches.find(m=>winners[m.id]===undefined)?.id;
+      const heads=Array.from({length:count},(_,i)=>`<th>${esc(playerName(i))}</th>`).join('');
+      const rows=Array.from({length:count},(_,r)=>`<tr><th class="rowhead">${esc(playerName(r))}</th>${Array.from({length:count},(_,c)=>{
+        if(r===c)return '<td class="cell self"></td>';
+        const id=schedule.matrix[r][c],win=winners[id],cls=win!==undefined?(win===r?'won':'lost'):(id===next?'next':'');
+        return `<td class="cell ${cls}" data-match="${id}" data-winner="${r}" title="第${id}試合: ${esc(playerName(r))}の勝ち">${win===r?'👑':id===next?`NEXT<br>${id}`:win!==undefined?'':id}</td>`;
+      }).join('')}</tr>`).join('');
+      const cards=schedule.matches.map(m=>{const win=winners[m.id],isNext=m.id===next;return `<article class="card ${win!==undefined?'done':''} ${isNext?'next':''}"><div class="cardtop"><span>第 ${m.id} 試合</span>${isNext?'<span class="badge">進行中</span>':''}</div><div class="choices"><button class="winner ${win===m.a?'selected':''}" data-match="${m.id}" data-winner="${m.a}">${esc(playerName(m.a))}${win===m.a?' 👑':''}</button><span class="vs">VS</span><button class="winner ${win===m.b?'selected':''}" data-match="${m.id}" data-winner="${m.b}">${esc(playerName(m.b))}${win===m.b?' 👑':''}</button></div></article>`}).join('');
+      content.innerHTML=`<section class="panel"><h2 class="section-title"><span class="step green">2</span>対戦マトリックス<span class="legend">赤: 次の試合　👑: 勝者</span></h2><div class="scroll"><table class="matrix"><thead><tr><th class="rowhead"></th>${heads}</tr></thead><tbody>${rows}</tbody></table></div></section><section class="panel"><div class="matches-head"><h2 class="section-title"><span class="step orange">3</span>試合進行</h2><button id="undo" class="undo" ${history.length?'':'disabled'}>ひとつ戻す</button></div><div class="cards">${cards}</div></section>`;
+    }
+    countInput.addEventListener('input',()=>{count=Number(countInput.value);names=names.slice(0,count);render();});
+    $('#toggleNames').addEventListener('click',()=>{showNames=!showNames;renderNames();});
+    namesBox.addEventListener('input',e=>{const el=e.target.closest('[data-name]');if(el)names[Number(el.dataset.name)]=el.value;});
+    $('#generate').addEventListener('click',()=>{schedule=makeSchedule();winners={};history=[];render();});
+    content.addEventListener('click',e=>{
+      const undo=e.target.closest('#undo');if(undo&&history.length){delete winners[history.pop()];render();return;}
+      const pick=e.target.closest('[data-match][data-winner]');if(!pick)return;
+      const id=Number(pick.dataset.match),winner=Number(pick.dataset.winner);
+      if(winners[id]===winner){delete winners[id];history=history.filter(x=>x!==id);}
+      else{winners[id]=winner;history=history.filter(x=>x!==id);history.push(id);}
+      render();
+    });
+    render();schedule=makeSchedule();render();
+  })();
+  </script>
+</body>
+</html>
